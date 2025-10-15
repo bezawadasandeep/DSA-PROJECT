@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>💰 DSA Budget Planner — DSA Enhanced</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 min-h-screen text-black">
+
+<!-- Header -->
+<header class="bg-blue-600 text-white text-center p-4 shadow-md">
+  <h1 class="text-2xl font-bold">💰 DSA Budget Planner</h1>
+  <p class="text-sm text-blue-100">Using Stack, Queue & Linked List concepts</p>
+</header>
+
+<!-- Dashboard -->
+<section class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+  <div class="bg-white shadow-lg rounded-2xl p-4 card">
+    <h2 class="text-gray-500 font-semibold">Total Income</h2>
+    <p id="totalIncome" class="text-2xl font-bold text-green-600">₹0</p>
+  </div>
+  <div class="bg-white shadow-lg rounded-2xl p-4 card">
+    <h2 class="text-gray-500 font-semibold">Total Expenses</h2>
+    <p id="totalExpense" class="text-2xl font-bold text-red-600">₹0</p>
+  </div>
+  <div class="bg-white shadow-lg rounded-2xl p-4 card">
+    <h2 class="text-gray-500 font-semibold">Current Balance</h2>
+    <p id="balance" class="text-2xl font-bold text-blue-600">₹0</p>
+  </div>
+</section>
+
+<!-- Add Transaction -->
+<section class="p-4">
+  <div class="bg-white shadow-lg rounded-2xl p-6 card">
+    <h2 class="text-xl font-semibold mb-4" id="formTitle">➕ Add New Transaction</h2>
+    <form id="transactionForm" class="grid grid-cols-1 md:grid-cols-6 gap-3">
+      <input id="description" type="text" placeholder="Transaction Description" class="border p-2 rounded-lg col-span-2" required />
+      <input id="amount" type="number" placeholder="Amount (₹)" class="border p-2 rounded-lg" required />
+      <select id="category" class="border p-2 rounded-lg" required>
+        <option value="">Select Category</option>
+        <option value="food">🍔 Food</option>
+        <option value="transport">🚌 Transport</option>
+        <option value="bills">💡 Bills</option>
+        <option value="shopping">🛍️ Shopping</option>
+        <option value="salary">💼 Salary</option>
+        <option value="other">📦 Other</option>
+      </select>
+      <select id="type" class="border p-2 rounded-lg" required>
+        <option value="">Type</option>
+        <option value="income">Income</option>
+        <option value="expense">Expense</option>
+      </select>
+      <input id="dateInput" type="date" class="border p-2 rounded-lg" required />
+      <button type="submit" class="bg-blue-600 text-white rounded-lg px-4 py-2 font-semibold hover:bg-blue-700 transition md:col-span-1">Add</button>
+    </form>
+  </div>
+</section>
+
+<!-- Transaction History -->
+<section class="p-4">
+  <div class="bg-white shadow-lg rounded-2xl p-4 overflow-auto card">
+    <div class="flex justify-between items-center mb-3">
+      <h2 class="text-xl font-semibold">📜 Transaction History</h2>
+      <div class="flex gap-2">
+        <button onclick="exportCSV()" class="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700">Export CSV</button>
+        <button onclick="undoDelete()" class="bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600">Undo</button>
+        <button onclick="clearAllData()" class="bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700">Clear All</button>
+      </div>
+    </div>
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="bg-gray-200">
+          <th class="p-2">Description</th>
+          <th class="p-2">Category</th>
+          <th class="p-2">Type</th>
+          <th class="p-2">Amount</th>
+          <th class="p-2">Date</th>
+          <th class="p-2">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="historyTable"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Queue Section -->
+<section class="p-4">
+  <div class="bg-white shadow-lg rounded-2xl p-4 card">
+    <h2 class="text-xl font-semibold mb-2">⏰ Pending Bill Reminders (Queue)</h2>
+    <ul id="billQueueList" class="text-left text-gray-700"></ul>
+  </div>
+</section>
+
+<!-- Chart -->
+<section class="p-4">
+  <div class="bg-white shadow-lg rounded-2xl p-4 card">
+    <h2 class="text-xl font-semibold mb-2">📊 Income vs Expense</h2>
+    <canvas id="chart" height="100"></canvas>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="text-center py-3 mt-6 bg-blue-600 text-white text-sm">
+  © 2025 DSA Budget Planner — Created by Sandeep
+</footer>
+
+<script>
+// ---------- DSA STRUCTURES ----------
+let transactions = [];
+let undoStack = []; // Stack (LIFO)
+let billQueue = []; // Queue (FIFO)
+
+// Linked List Implementation
+class Node {
+  constructor(data) {
+    this.data = data;
+    this.next = null;
+  }
+}
+class LinkedList {
+  constructor() {
+    this.head = null;
+  }
+  add(data) {
+    const newNode = new Node(data);
+    if (!this.head) this.head = newNode;
+    else {
+      let current = this.head;
+      while (current.next) current = current.next;
+      current.next = newNode;
+    }
+  }
+  display() {
+    let result = [];
+    let current = this.head;
+    while (current) {
+      result.push(current.data);
+      current = current.next;
+    }
+    return result;
+  }
+  clear() {
+    this.head = null;
+  }
+}
+let historyList = new LinkedList();
+
+// ---------- DOM REFERENCES ----------
+const incomeDisplay = document.getElementById("totalIncome");
+const expenseDisplay = document.getElementById("totalExpense");
+const balanceDisplay = document.getElementById("balance");
+const historyTable = document.getElementById("historyTable");
+const transactionForm = document.getElementById("transactionForm");
+const descriptionInput = document.getElementById("description");
+const amountInput = document.getElementById("amount");
+const categoryInput = document.getElementById("category");
+const typeInput = document.getElementById("type");
+const dateInput = document.getElementById("dateInput");
+
+// ---------- ADD TRANSACTION ----------
+transactionForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const desc = descriptionInput.value.trim();
+  const amt = parseFloat(amountInput.value);
+  const type = typeInput.value;
+  const category = categoryInput.value;
+  const date = dateInput.value;
+  if (!desc || !amt || !type || !category || !date) return;
+
+  const transactionData = { desc, amt, type, category, date };
+  transactions.push(transactionData);
+  historyList.add(transactionData);
+
+  // Queue: add bills for reminders
+  if (category === "bills" && type === "expense") {
+    billQueue.push({ desc, date });
+  }
+
+  transactionForm.reset();
+  renderDashboard();
+  renderQueue();
+});
+
+// ---------- RENDER FUNCTIONS ----------
+function renderDashboard() {
+  let income = 0, expense = 0;
+  historyTable.innerHTML = "";
+  transactions.forEach((t, i) => {
+    if (t.type === "income") income += t.amt; else expense += t.amt;
+    historyTable.innerHTML += `
+      <tr class="border-b hover:bg-gray-50">
+        <td class="p-2">${t.desc}</td>
+        <td class="p-2 capitalize">${t.category}</td>
+        <td class="p-2 ${t.type === "income" ? 'text-green-600' : 'text-red-600'}">${t.type}</td>
+        <td class="p-2">₹${t.amt.toFixed(2)}</td>
+        <td class="p-2">${t.date}</td>
+        <td class="p-2 flex gap-2">
+          <button onclick="deleteTransaction(${i})" class="bg-red-600 text-white px-2 py-1 rounded hover:bg-red-700">Delete</button>
+        </td>
+      </tr>`;
+  });
+
+  incomeDisplay.textContent = `₹${income.toFixed(2)}`;
+  expenseDisplay.textContent = `₹${expense.toFixed(2)}`;
+  balanceDisplay.textContent = `₹${(income - expense).toFixed(2)}`;
+
+  updateChart(income, expense);
+}
+
+// ---------- RENDER QUEUE ----------
+function renderQueue() {
+  const list = document.getElementById("billQueueList");
+  list.innerHTML = "";
+  // Sort bills by date ascending
+  const sortedBills = [...billQueue].sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (sortedBills.length === 0) {
+    list.innerHTML = "<li>No pending bills ✅</li>";
+    return;
+  }
+  sortedBills.forEach((bill, i) => {
+    list.innerHTML += `<li>${i + 1}. ${bill.desc} — Due: ${bill.date}</li>`;
+  });
+}
+
+// ---------- STACK (UNDO) ----------
+function deleteTransaction(index) {
+  if (confirm("Delete this transaction?")) {
+    const deleted = transactions[index];
+    undoStack.push(deleted); // push deleted item to stack
+
+    // Remove from bill queue if it is a bill expense
+    if (deleted.category === "bills" && deleted.type === "expense") {
+      billQueue = billQueue.filter(b => !(b.desc === deleted.desc && b.date === deleted.date));
+    }
+
+    transactions.splice(index, 1);
+    renderDashboard();
+    renderQueue();
+  }
+}
+
+function undoDelete() {
+  if (undoStack.length === 0) {
+    alert("No recent deletions to undo!");
+    return;
+  }
+  const lastDeleted = undoStack.pop();
+  transactions.push(lastDeleted);
+
+  // Add back to bill queue if it is a bill expense
+  if (lastDeleted.category === "bills" && lastDeleted.type === "expense") {
+    billQueue.push({ desc: lastDeleted.desc, date: lastDeleted.date });
+  }
+
+  renderDashboard();
+  renderQueue();
+  alert("Last deleted transaction restored!");
+}
+
+// ---------- CLEAR ALL ----------
+function clearAllData() {
+  if (confirm("Clear all transactions?")) {
+    transactions = [];
+    undoStack = [];
+    billQueue = [];
+    historyList.clear();
+    renderDashboard();
+    renderQueue();
+  }
+}
+
+// ---------- EXPORT CSV ----------
+function exportCSV() {
+  if (transactions.length === 0) return alert("No data to export!");
+  const headers = ["Description", "Category", "Type", "Amount", "Date"];
+  const rows = transactions.map(t => [t.desc, t.category, t.type, t.amt, t.date]);
+  let csvContent = [headers, ...rows].map(e => e.join(",")).join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `budget_data.csv`;
+  link.click();
+}
+
+// ---------- CHART ----------
+let chart = new Chart(document.getElementById("chart"), {
+  type: "bar",
+  data: {
+    labels: ["Income", "Expense"],
+    datasets: [{
+      data: [0, 0],
+      backgroundColor: ["#34d399", "#f87171"],
+      borderRadius: 10
+    }]
+  },
+  options: {
+    indexAxis: "y",
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true } }
+  }
+});
+function updateChart(income, expense) {
+  chart.data.datasets[0].data = [income, expense];
+  chart.update();
+}
+
+// ---------- INITIAL RENDER ----------
+renderDashboard();
+renderQueue();
+</script>
+</body>
+</html>
